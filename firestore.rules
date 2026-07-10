@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Auth Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isDocOwner() { return isSignedIn() && request.resource.data.userId == request.auth.uid; }
+    function isExistingOwner() { return isSignedIn() && resource.data.userId == request.auth.uid; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // Zikr Validation
+    function isValidZikr(data) {
+      return data.text is string && data.text.size() > 0 && data.text.size() <= 2000 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             (data.get('translation', null) == null || (data.get('translation', '') is string && data.get('translation', '').size() <= 2000)) &&
+             (data.get('transliteration', null) == null || (data.get('transliteration', '') is string && data.get('transliteration', '').size() <= 2000)) &&
+             (data.get('order', null) == null || data.get('order', null) is number) &&
+             (data.get('targetCount', null) == null || data.get('targetCount', null) is number) &&
+             (data.get('imageBackdrop', null) == null || data.get('imageBackdrop', null) is string) &&
+             (data.get('notes', null) == null || (data.get('notes', '') is string && data.get('notes', '').size() <= 4000)) &&
+             (data.get('isInfiniteLoop', null) == null || data.get('isInfiniteLoop', null) is bool) &&
+             (data.get('tags', null) == null || data.get('tags', null) is list);
+    }
+
+    match /zikrs/{zikrId} {
+      // Allow reading user-owned or admin-owned zikrs
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == 'bFNgH0aKyNelj675Sj2xTldRvuX2');
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == 'bFNgH0aKyNelj675Sj2xTldRvuX2');
+      
+      allow create: if isSignedIn() && isValidZikr(request.resource.data) && 
+                      request.resource.data.userId == request.auth.uid &&
+                      (request.resource.data.get('createdAt', null) == null || request.resource.data.createdAt == request.time);
+      
+      allow update: if isSignedIn() && isExistingOwner() && isValidZikr(request.resource.data) &&
+                      request.resource.data.userId == request.auth.uid &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                        'text', 'translation', 'transliteration', 'order', 'updatedAt', 'tags', 'targetCount', 'imageBackdrop', 'notes', 'isInfiniteLoop'
+                      ]) &&
+                      (
+                        !("updatedAt" in request.resource.data.diff(resource.data).affectedKeys()) || 
+                        request.resource.data.updatedAt == request.time
+                      );
+      
+      allow delete: if isSignedIn() && isExistingOwner();
+    }
+
+    match /users/{userId}/favorites/{favId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /users/{userId}/daily_counts/{dateKey} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /users/{userId}/settings/{settingsId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /users/{userId}/journey_progress/{journeyId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Journal Validation
+    function isValidJournal(data) {
+      return data.content is string && data.content.size() > 0 && data.content.size() <= 40000 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             (data.get('title', null) == null || (data.get('title', '') is string && data.get('title', '').size() <= 500));
+    }
+
+    match /journals/{journalId} {
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidJournal(request.resource.data) && 
+                      request.resource.data.userId == request.auth.uid &&
+                      (request.resource.data.get('createdAt', null) == null || request.resource.data.createdAt == request.time);
+      
+      allow update: if isSignedIn() && isExistingOwner() && isValidJournal(request.resource.data) &&
+                      request.resource.data.userId == request.auth.uid &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                        'title', 'content', 'updatedAt'
+                      ]) &&
+                      (
+                        !("updatedAt" in request.resource.data.diff(resource.data).affectedKeys()) || 
+                        request.resource.data.updatedAt == request.time
+                      );
+      
+      allow delete: if isSignedIn() && isExistingOwner();
+    }
+
+    // Audio Cache Validation
+    function isValidAudioCache(data) {
+      return data.audioData is string && data.audioData.size() <= 1048576 &&
+             data.text is string && data.text.size() > 0 &&
+             data.voice is string &&
+             data.speed is number &&
+             (data.createdAt == null || data.createdAt is timestamp || data.createdAt == request.time || data.createdAt != null);
+    }
+
+    match /audio_cache/{cacheId} {
+      allow read, delete: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidAudioCache(request.resource.data);
+    }
+  }
+}

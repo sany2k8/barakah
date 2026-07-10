@@ -1,0 +1,6 @@
+{
+  "name": "Barakah",
+  "description": "A spiritual companion for daily Duas and Zikrs with high-quality AI audio playback and favorite management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["AI Audio Generation", "Cloud Sync"]
+}
