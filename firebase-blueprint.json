@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "zikr": {
+      "title": "Zikr",
+      "description": "A Dua or Zikr entry with Bengali text and optional translation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string" },
+        "translation": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "order": { "type": "number" },
+        "notes": { "type": "string" },
+        "isInfiniteLoop": { "type": "boolean" }
+      },
+      "required": ["text", "userId", "createdAt"]
+    },
+    "journal": {
+      "title": "Journal",
+      "description": "Spiritual dynamic journals of users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["content", "userId", "createdAt"]
+    },
+    "audio_cache": {
+      "title": "Audio Cache",
+      "description": "Cached base64 audio data for Zikrs.",
+      "type": "object",
+      "properties": {
+        "audioData": { "type": "string" },
+        "text": { "type": "string" },
+        "voice": { "type": "string" },
+        "speed": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["audioData", "text", "voice", "speed", "createdAt"]
+    },
+    "daily_count": {
+      "title": "Daily Count",
+      "description": "User's daily counts for different tasbih items.",
+      "type": "object",
+      "properties": {
+        "counts": { "type": "object" },
+        "dateKey": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["counts", "dateKey"]
+    },
+    "user_settings": {
+      "title": "User Settings",
+      "description": "User preferences and goals.",
+      "type": "object",
+      "properties": {
+        "dailyGoal": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dailyGoal"]
+    },
+    "journey_progress": {
+      "title": "Journey Progress",
+      "description": "User's progress tracking for a specific pathway.",
+      "type": "object",
+      "properties": {
+        "journeyId": { "type": "string" },
+        "currentDay": { "type": "number" },
+        "completedDays": {
+          "type": "array",
+          "items": { "type": "number" }
+        },
+        "enrolledAt": { "type": "string", "format": "date-time" },
+        "progress": { "type": "object" }
+      },
+      "required": ["journeyId", "currentDay", "completedDays", "enrolledAt", "progress"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/journey_progress": {
+      "schema": "journey_progress",
+      "description": "User's active pathway journey enrollment and daily task progress."
+    },
+    "zikrs": {
+      "schema": "zikr",
+      "description": "Global collection of Duas and Zikrs."
+    },
+    "users/{userId}/favorites": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "zikrId": { "type": "string" },
+          "addedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "description": "User's favorite Duas/Zikrs."
+    },
+    "users/{userId}/daily_counts": {
+      "schema": "daily_count",
+      "description": "User's daily tasbih progress/counts mapped by date."
+    },
+    "users/{userId}/settings": {
+      "schema": "user_settings",
+      "description": "User preferences including daily goals."
+    },
+    "audio_cache": {
+      "schema": "audio_cache",
+      "description": "Shared cache of generated audio buffers."
+    },
+    "journals": {
+      "schema": "journal",
+      "description": "User's spiritual daily reflection journal entries."
+    }
+  }
+}
