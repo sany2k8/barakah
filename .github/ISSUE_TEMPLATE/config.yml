@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GitHub Discussions
+    url: https://github.com/sany2k8/barakah/discussions
+    about: Ask questions or discuss ideas here
+  - name: Report Security Issue
+    url: https://github.com/sany2k8/barakah/security/advisories/new
+    about: Report security vulnerabilities responsibly
